@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Clasificador 5R</title>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+  <style>
+    body { font-family: Arial; text-align: center; padding: 20px; }
+    video { width: 300px; border: 2px solid black; margin: 10px; }
+    button { font-size: 18px; padding: 10px 20px; }
+  </style>
+</head>
+<body>
+
+  <h1>Clasificador 5R con Cámara</h1>
+  <button onclick="init()">Activar Cámara</button>
+  <div><video id="webcam" autoplay playsinline></video></div>
+  <h2 id="result">Resultado: ---</h2>
+
+  <script>
+    const URL = "https://teachablemachine.withgoogle.com/models/r3Ap4PJdC/";
+    let model, webcam;
+
+    async function init() {
+      const modelURL = URL + "model.json";
+      const metadataURL = URL + "metadata.json";
+
+      model = await tmImage.load(modelURL, metadataURL);
+
+      webcam = new tmImage.Webcam(300, 300, true);
+      await webcam.setup();
+      await webcam.play();
+      document.getElementById("webcam").replaceWith(webcam.canvas);
+
+      window.requestAnimationFrame(loop);
+    }
+
+    async function loop() {
+      webcam.update();
+      await predict();
+      window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+      const prediction = await model.predict(webcam.canvas);
+      prediction.sort((a, b) => b.probability - a.probability);
+      document.getElementById("result").innerText =
+        "Resultado: " + prediction[0].className;
+    }
+  </script>
+
+</body>
+</html>
