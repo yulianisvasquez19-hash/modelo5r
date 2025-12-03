@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clasificador con Cámara - Teachable Machine</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+</head>
+<body>
+    <h1>Clasificador de Basura • Modelo Teachable Machine</h1>
+
+    <button type="button" onclick="init()">Activar Cámara</button>
+    <br><br>
+
+    <video id="webcam" width="300" height="300" autoplay></video>
+    <p id="resultado">Esperando...</p>
+
+    <script type="text/javascript">
+        const URL = "https://teachablemachine.withgoogle.com/models/r3Ap4PJdC/";
+
+        let model, webcam, maxPredictions;
+
+        async function init() {
+            const modelURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            // Configurar cámara
+            const flip = true;
+            webcam = new tmImage.Webcam(300, 300, flip);
+            await webcam.setup({ facingMode: "environment" })  // Trasera si está disponible
+                .catch(err => alert("Permite el uso de la cámara en el navegador"));
+
+            await webcam.play();
+            window.requestAnimationFrame(loop);
+
+            document.body.appendChild(webcam.canvas);
+        }
+
+        async function loop() {
+            webcam.update();
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            let text = "";
+
+            prediction.forEach(p => {
+                text += `${p.className}: ${(p.probability * 100).toFixed(2)}%<br>`;
+            });
+
+            document.getElementById("resultado").innerHTML = text;
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+</body>
+</html>
